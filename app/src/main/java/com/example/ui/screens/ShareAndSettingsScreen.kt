@@ -5,50 +5,59 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SystemUpdateAlt
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +66,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +82,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
@@ -80,6 +92,10 @@ import com.example.data.model.SharedSchedule
 import com.example.domain.LunarCalendarEngine
 import com.example.notifications.SmartReminderHelper
 import com.example.ui.UiState
+import com.example.ui.components.EditorialCard
+import com.example.ui.components.ScreenTitleBlock
+import com.example.ui.components.SectionHeaderRow
+import com.example.ui.theme.LocalAppSemanticColors
 import com.example.util.ServerReleaseInfo
 import com.example.util.SignatureSyncHelper
 import com.example.widget.LunarCalendarAppWidgetProvider
@@ -111,289 +127,292 @@ fun ShareScheduleScreen(
     val sharedWithMe = (sharedWithMeState as? UiState.Success)?.data ?: emptyList()
     val sharedByMe = (sharedByMeState as? UiState.Success)?.data ?: emptyList()
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("share_screen_list"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Text(
-                text = "Chia Sẻ Lịch Trình Bảo Mật",
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Text(
-                text = "Chia sẻ nhanh qua Zalo, Messenger, Facebook, Tin nhắn (không cần đăng nhập) hoặc gửi qua Email Đám Mây khi đã đăng nhập.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        // Composer Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = "Ngày đang chọn: ${dayDetail.solarDay}/${dayDetail.solarMonth}/${dayDetail.solarYear} (${dayDetail.lunarDate.day}/${dayDetail.lunarDate.month} Âm lịch)",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = recipientEmail,
-                        onValueChange = { recipientEmail = it },
-                        label = { Text("Email tài khoản Google người nhận (Tùy chọn)") },
-                        placeholder = { Text("banbe@gmail.com") },
-                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("share_recipient_email_input")
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = shareTitle,
-                        onValueChange = { shareTitle = it },
-                        label = { Text("Tiêu đề lịch trình") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("share_title_input")
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = shareNotes,
-                        onValueChange = { shareNotes = it },
-                        label = { Text("Lời nhắn / Ghi chú") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                SmartReminderHelper.shareScheduleViaPlatform(
-                                    context = context,
-                                    title = shareTitle,
-                                    solarDateDisplay = "${dayDetail.dayOfWeekName}, ${dayDetail.solarDay}/${dayDetail.solarMonth}/${dayDetail.solarYear}",
-                                    lunarDateDisplay = "${dayDetail.lunarDate.day}/${dayDetail.lunarDate.month}/${dayDetail.lunarDate.year} (${dayDetail.canChiYear})",
-                                    notes = shareNotes,
-                                    targetEmail = recipientEmail
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("share_social_platform_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Mạng xã hội / App")
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                if (!isSignedIn) {
-                                    onRequestSignIn()
-                                } else if (recipientEmail.contains("@") && shareTitle.isNotBlank()) {
-                                    onShareViaEmailCloud(
-                                        recipientEmail,
-                                        shareTitle,
-                                        shareNotes,
-                                        selectedDay,
-                                        selectedMonth,
-                                        selectedYear,
-                                        "personal"
-                                    )
-                                    recipientEmail = ""
-                                }
-                            },
-                            enabled = !isSignedIn || (recipientEmail.contains("@") && shareTitle.isNotBlank()),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("send_cloud_email_share_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Send,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isSignedIn) "Gửi Email Cloud" else "Email Cloud (Cần ĐN)")
-                        }
-                    }
-                }
-            }
-        }
-
-        // Inbox: Shared with me
-        item {
-            Text(
-                text = if (isSignedIn) {
-                    "Lịch bạn bè gửi tới ($currentUserEmail) (${sharedWithMe.size})"
-                } else {
-                    "Hộp thư Lịch Trình Đám Mây (Yêu cầu đăng nhập)"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        if (!isSignedIn) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp)
+                .testTag("share_screen_list"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Đăng nhập tài khoản Google để nhận và gửi lịch trình trực tiếp qua đám mây với bạn bè.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Button(
-                            onClick = onRequestSignIn,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("Đăng nhập")
-                        }
-                    }
-                }
-            }
-        } else if (sharedWithMe.isEmpty()) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    Text(
-                        text = "Chưa có lịch trình nào được chia sẻ tới email của bạn.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            }
-        } else {
-            items(sharedWithMe, key = { it.id }) { item ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Từ: ${item.ownerName} • Dương: ${item.solarDateIso} (${item.lunarDateDisplay})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            if (item.notes.isNotBlank()) {
-                                Text(
-                                    text = item.notes,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = { onImportSharedSchedule(item) },
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Download,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Lưu lịch")
-                        }
-                    }
-                }
-            }
-        }
-
-        // Outbox: Shared by me
-        if (sharedByMe.isNotEmpty()) {
-            item {
-                Text(
-                    text = "Lịch tôi đã chia sẻ (${sharedByMe.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                ScreenTitleBlock(
+                    eyebrow = "Kết nối & gửi lịch",
+                    title = "Chia Sẻ Lịch Trình",
+                    subtitle = "Gửi nhanh qua Zalo, Messenger, tin nhắn hoặc đồng bộ trực tiếp qua Email đám mây."
                 )
             }
-            items(sharedByMe, key = { it.id }) { item ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+
+            // Composer Card
+            item {
+                EditorialCard(cornerRadius = 22) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = Icons.Rounded.Share,
+                            title = "Soạn thiệp lịch chia sẻ",
+                            subtitle = "Ngày ${dayDetail.solarDay}/${dayDetail.solarMonth}/${dayDetail.solarYear} (${dayDetail.lunarDate.day}/${dayDetail.lunarDate.month} Âm lịch)"
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        OutlinedTextField(
+                            value = recipientEmail,
+                            onValueChange = { recipientEmail = it },
+                            label = { Text("Email Google người nhận (Tùy chọn)") },
+                            placeholder = { Text("banbe@gmail.com") },
+                            leadingIcon = { Icon(Icons.Rounded.Email, contentDescription = null) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("share_recipient_email_input")
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedTextField(
+                            value = shareTitle,
+                            onValueChange = { shareTitle = it },
+                            label = { Text("Tiêu đề lịch trình") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("share_title_input")
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedTextField(
+                            value = shareNotes,
+                            onValueChange = { shareNotes = it },
+                            label = { Text("Lời nhắn / Ghi chú") },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    SmartReminderHelper.shareScheduleViaPlatform(
+                                        context = context,
+                                        title = shareTitle,
+                                        solarDateDisplay = "${dayDetail.dayOfWeekName}, ${dayDetail.solarDay}/${dayDetail.solarMonth}/${dayDetail.solarYear}",
+                                        lunarDateDisplay = "${dayDetail.lunarDate.day}/${dayDetail.lunarDate.month}/${dayDetail.lunarDate.year} (${dayDetail.canChiYear})",
+                                        notes = shareNotes,
+                                        targetEmail = recipientEmail
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("share_social_platform_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Ứng dụng khác", maxLines = 1)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    if (!isSignedIn) {
+                                        onRequestSignIn()
+                                    } else if (recipientEmail.contains("@") && shareTitle.isNotBlank()) {
+                                        onShareViaEmailCloud(
+                                            recipientEmail,
+                                            shareTitle,
+                                            shareNotes,
+                                            selectedDay,
+                                            selectedMonth,
+                                            selectedYear,
+                                            "personal"
+                                        )
+                                        recipientEmail = ""
+                                    }
+                                },
+                                enabled = !isSignedIn || (recipientEmail.contains("@") && shareTitle.isNotBlank()),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("send_cloud_email_share_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Send,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (isSignedIn) "Email Cloud" else "Cần ĐN", maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Inbox: Shared with me
+            item {
+                SectionHeaderRow(
+                    icon = Icons.Rounded.Inbox,
+                    title = if (isSignedIn) "Lịch được chia sẻ (${sharedWithMe.size})" else "Hộp thư Đám mây",
+                    subtitle = if (isSignedIn) currentUserEmail else "Đăng nhập Google để nhận và gửi lịch trực tiếp"
+                )
+            }
+
+            if (!isSignedIn) {
+                item {
+                    EditorialCard(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        cornerRadius = 18
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = "${item.title} → ${item.recipientEmail}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                text = "Đăng nhập Google để nhận lịch gia đình và sự kiện bạn bè gửi thẳng vào ứng dụng.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Button(
+                                onClick = onRequestSignIn,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text("Đăng nhập")
+                            }
+                        }
+                    }
+                }
+            } else if (sharedWithMe.isEmpty()) {
+                item {
+                    EditorialCard(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        cornerRadius = 18
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Inbox,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp)
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "${item.solarDateIso} • ${item.lunarDateDisplay}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Chưa có lịch trình nào được chia sẻ tới email của bạn.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
                             )
                         }
-                        IconButton(onClick = { onDeleteSharedSchedule(item.id) }) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "Thu hồi",
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                    }
+                }
+            } else {
+                items(sharedWithMe, key = { it.id }) { item ->
+                    EditorialCard(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        cornerRadius = 18
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Từ: ${item.ownerName} • ${item.solarDateIso} (${item.lunarDateDisplay})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                if (item.notes.isNotBlank()) {
+                                    Text(
+                                        text = item.notes,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = { onImportSharedSchedule(item) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Lưu")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Outbox: Shared by me
+            if (sharedByMe.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Lịch tôi đã chia sẻ (${sharedByMe.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                items(sharedByMe, key = { it.id }) { item ->
+                    EditorialCard(cornerRadius = 16) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Tới: ${item.recipientEmail} • ${item.solarDateIso} (${item.lunarDateDisplay})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { onDeleteSharedSchedule(item.id) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Thu hồi lịch đã chia sẻ",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
                 }
@@ -402,6 +421,7 @@ fun ShareScheduleScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsAndCloudScreen(
     userEmail: String,
@@ -420,6 +440,7 @@ fun SettingsAndCloudScreen(
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val semantic = LocalAppSemanticColors.current
     val coroutineScope = rememberCoroutineScope()
     var showGithubWorkflowCode by remember { mutableStateOf(false) }
     val signatureInfo = remember { SignatureSyncHelper.getRuntimeSignatureInfo(context) }
@@ -434,7 +455,6 @@ fun SettingsAndCloudScreen(
     var expectedSha256Input by remember { mutableStateOf("") }
     var isComputingFileHash by remember { mutableStateOf(false) }
 
-    // Automatically check server update on screen open
     LaunchedEffect(Unit) {
         isCheckingUpdate = true
         val res = SignatureSyncHelper.checkServerReleaseUpdate(context, customUpdateServerUrl)
@@ -525,59 +545,274 @@ jobs:
         """.trimIndent()
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("settings_screen_list"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Text(
-                text = "Cá Nhân Hóa & Sao Lưu Đám Mây",
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Text(
-                text = "Phiên bản v${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE}) • Đồng bộ tài khoản Google, kiểm tra bản cập nhật máy chủ và xác thực toàn vẹn SHA-256.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        // 1. Cloud Backup & Account Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp)
+                .testTag("settings_screen_list"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                ScreenTitleBlock(
+                    eyebrow = "Phiên bản v${BuildConfig.VERSION_NAME} • Code ${BuildConfig.VERSION_CODE}",
+                    title = "Giao Diện & Hệ Thống",
+                    subtitle = "Tùy biến bảng màu truyền thống, sao lưu Google, cập nhật máy chủ và xác thực SHA-256."
                 )
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+            }
+
+            // 1. Dark Mode & Theme Personalization Card (promoted to top for instant delight)
+            item {
+                EditorialCard(cornerRadius = 22) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = Icons.Rounded.Palette,
+                            title = "Giao diện & Bảng màu",
+                            subtitle = "Chọn chế độ hiển thị và sắc màu văn hóa Việt"
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        val modes = listOf(
+                            "dark" to "Tối OLED",
+                            "light" to "Sáng Giấy Dó",
+                            "system" to "Theo hệ thống"
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            modes.forEach { (key, label) ->
+                                FilterChip(
+                                    selected = localSettings.themeMode == key,
+                                    onClick = { onUpdateThemeMode(key) },
+                                    leadingIcon = if (key == "dark") {
+                                        {
+                                            Icon(
+                                                Icons.Rounded.DarkMode,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    } else null,
+                                    label = { Text(label, maxLines = 1) },
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier.testTag("theme_mode_$key")
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
                         Text(
-                            text = "Sao Lưu Đám Mây An Toàn (Tài Khoản Google)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            text = "Bảng màu văn hóa Việt Nam",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        val palettes = listOf(
+                            Triple("crimson_gold", "Son Đỏ", Color(0xFFA61C24)),
+                            Triple("jade_bamboo", "Ngọc Bích", Color(0xFF1B6B50)),
+                            Triple("indigo_moon", "Lam Nguyệt", Color(0xFF283593)),
+                            Triple("royal_lotus", "Sen Hồng", Color(0xFFAD1457))
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            palettes.forEach { (key, name, swatchColor) ->
+                                val isSelected = localSettings.accentPalette == key
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    border = BorderStroke(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable { onUpdateAccentPalette(key) }
+                                        .testTag("palette_$key")
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(swatchColor),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (isSelected) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = "Đang chọn",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = name,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Tự động nhắc ngày Mùng 1 & Rằm",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Switch(
+                                checked = localSettings.notifyMung1Ram,
+                                onCheckedChange = onUpdateNotifyMung1Ram
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Thông báo ngày Lễ Tết Âm - Dương",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Switch(
+                                checked = localSettings.notifyHolidays,
+                                onCheckedChange = onUpdateNotifyHolidays
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (isSignedIn) {
-                        Text(
-                            text = "Tài khoản: ${userName.ifBlank { "Người dùng Google" }} ($userEmail)",
-                            style = MaterialTheme.typography.bodyMedium
+                }
+            }
+
+            // 2. Cloud Backup & Account Card
+            item {
+                EditorialCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                    cornerRadius = 22
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = Icons.Rounded.CloudDone,
+                            title = "Tài khoản & Sao lưu Google",
+                            subtitle = if (isSignedIn) userEmail else "Chế độ cục bộ ($eventsCount sự kiện trên máy)",
+                            iconContainerColor = MaterialTheme.colorScheme.surface
                         )
-                        Text(
-                            text = "Trạng thái: Đã đăng nhập & đồng bộ ($eventsCount sự kiện được bảo vệ)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
+                        Spacer(modifier = Modifier.height(10.dp))
+                        if (isSignedIn) {
+                            Text(
+                                text = "Xin chào ${userName.ifBlank { "bạn" }} — $eventsCount sự kiện đang được bảo vệ và đồng bộ.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Button(
+                                    onClick = onBackupSettingsToCloud,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("cloud_backup_now_btn"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CloudUpload,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Đồng bộ", maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = onSignOut,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("sign_out_btn"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Logout,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Đăng xuất", maxLines = 1)
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = "Chạm để mở trình chọn tài khoản Google trên máy và bật sao lưu đám mây cho sự kiện của bạn.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Button(
+                                onClick = onRequestSignIn,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("settings_sign_in_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudUpload,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Đăng nhập bằng Google")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Home Screen Widget Card
+            item {
+                EditorialCard(cornerRadius = 22) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = Icons.Rounded.Widgets,
+                            title = "Widget Màn hình chính",
+                            subtitle = "Xem ngày Âm Dương và Giờ Hoàng Đạo ngoài nền máy",
+                            iconTint = semantic.goldAccent,
+                            iconContainerColor = semantic.goldContainer
                         )
                         Spacer(modifier = Modifier.height(14.dp))
                         Row(
@@ -585,466 +820,426 @@ jobs:
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Button(
-                                onClick = onBackupSettingsToCloud,
+                                onClick = onPinWidget,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .testTag("cloud_backup_now_btn"),
+                                    .heightIn(min = 48.dp)
+                                    .testTag("pin_widget_btn"),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.CloudUpload,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Đồng bộ cấu hình")
+                                Text("Ghim Widget", maxLines = 1)
                             }
                             OutlinedButton(
-                                onClick = onSignOut,
-                                modifier = Modifier.testTag("sign_out_btn"),
+                                onClick = {
+                                    LunarCalendarAppWidgetProvider.refreshAllWidgets(context)
+                                    onShowMessage("Đã làm mới dữ liệu Widget Lịch Vạn Niên!")
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Logout,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Đăng xuất")
+                                Text("Làm mới", maxLines = 1)
                             }
-                        }
-                    } else {
-                        Text(
-                            text = "Trạng thái: Đang dùng Chế độ Không Đăng Nhập ($eventsCount sự kiện lưu trên thiết bị).",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            text = "Nhấn nút bên dưới để mở Trình chọn Tài khoản Google gốc của Android — chạm vào bất kỳ tài khoản Gmail nào trên máy là vào ngay lập tức.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Button(
-                            onClick = onRequestSignIn,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_sign_in_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CloudUpload,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Đăng nhập bằng Google để Sao lưu Đám mây")
                         }
                     }
                 }
             }
-        }
 
-        // 2. Server Update Checker & SHA-256 File Integrity Verification Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.SystemUpdateAlt,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+            // 4. Server Update Checker & SHA-256 File Integrity Verification Card
+            item {
+                EditorialCard(cornerRadius = 22) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = Icons.Rounded.SystemUpdateAlt,
+                            title = "Cập nhật máy chủ & SHA-256",
+                            subtitle = "Kiểm tra bản mới và đối chiếu toàn vẹn tệp tải về"
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Kiểm Tra Phiên Bản Mới (Máy Chủ) & Kiểm Tra SHA-256",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        OutlinedTextField(
+                            value = customUpdateServerUrl,
+                            onValueChange = { customUpdateServerUrl = it },
+                            label = { Text("URL máy chủ cập nhật (Tùy chọn)") },
+                            placeholder = { Text("https://cdn.domain.com/version-manifest.json") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("custom_update_server_input")
                         )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Tự động kiểm tra phiên bản mới từ máy chủ tốc độ cao (hoặc máy chủ CDN bên thứ ba) và xác thực mã băm SHA-256 để đảm bảo tệp không bị chỉnh sửa.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    OutlinedTextField(
-                        value = customUpdateServerUrl,
-                        onValueChange = { customUpdateServerUrl = it },
-                        label = { Text("URL Máy chủ cập nhật bên thứ ba (Tùy chọn)") },
-                        placeholder = { Text("https://cdn.ten-mien-cua-ban.com/version-manifest.json") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("custom_update_server_input")
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Status box
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Bản đang cài: v${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE})",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                if (isCheckingUpdate) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            val result = updateCheckResult
-                            if (result != null) {
-                                Text(
-                                    text = if (result.hasNewerUpdate) {
-                                        "🔔 Có bản mới trên máy chủ: v${result.latestVersionName} (${result.serverLabel})"
-                                    } else {
-                                        "✓ Trạng thái: ${result.releaseNotes}"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (result.hasNewerUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                if (result.expectedFileSha256.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(4.dp))
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
-                                        text = "SHA-256 chuẩn từ máy chủ: ${result.expectedFileSha256}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontFamily = FontFamily.Monospace
+                                        text = "Bản đang cài: v${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE})",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (isCheckingUpdate) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                val result = updateCheckResult
+                                if (result != null) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = if (result.hasNewerUpdate) Icons.Rounded.SystemUpdateAlt else Icons.Rounded.CheckCircle,
+                                            contentDescription = null,
+                                            tint = if (result.hasNewerUpdate) MaterialTheme.colorScheme.primary else semantic.positive,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = if (result.hasNewerUpdate) {
+                                                "Có bản mới: v${result.latestVersionName} (${result.serverLabel})"
+                                            } else {
+                                                result.releaseNotes
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (result.hasNewerUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    if (result.expectedFileSha256.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "SHA-256 máy chủ: ${result.expectedFileSha256}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Đang kiểm tra thông tin phiên bản...",
+                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
-                            } else {
-                                Text(
-                                    text = "Đang kiểm tra thông tin phiên bản từ máy chủ...",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                coroutineScope.launch {
-                                    isCheckingUpdate = true
-                                    val res = SignatureSyncHelper.checkServerReleaseUpdate(
-                                        context,
-                                        customUpdateServerUrl
-                                    )
-                                    updateCheckResult = res
-                                    if (res.expectedFileSha256.isNotBlank()) {
-                                        expectedSha256Input = res.expectedFileSha256
-                                    }
-                                    isCheckingUpdate = false
-                                    onShowMessage(
-                                        if (res.hasNewerUpdate) {
-                                            "Đã tìm thấy phiên bản mới v${res.latestVersionName}!"
-                                        } else {
-                                            "Bạn đang sử dụng phiên bản mới nhất (v${BuildConfig.VERSION_NAME})."
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        isCheckingUpdate = true
+                                        val res = SignatureSyncHelper.checkServerReleaseUpdate(
+                                            context,
+                                            customUpdateServerUrl
+                                        )
+                                        updateCheckResult = res
+                                        if (res.expectedFileSha256.isNotBlank()) {
+                                            expectedSha256Input = res.expectedFileSha256
                                         }
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("check_server_update_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Kiểm tra bản mới")
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                val portalUrl = updateCheckResult?.downloadPortalUrl.orEmpty()
-                                val targetUrl = when {
-                                    portalUrl.isNotBlank() -> portalUrl
-                                    customUpdateServerUrl.isNotBlank() -> customUpdateServerUrl
-                                    else -> "https://github.com/muitenvn/lich-am/releases"
-                                }
-                                SignatureSyncHelper.openExternalDownloadPortal(context, targetUrl)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("open_server_download_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Download,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Mở Trang Tải")
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // SHA-256 File Integrity Verification Section
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Security,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Xác Thực Mã Băm SHA-256 Chống Chỉnh Sửa Tệp:",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "SHA-256 gói cài đặt hiện tại trên máy:",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = signatureInfo.installedApkFileSha256,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    OutlinedTextField(
-                        value = expectedSha256Input,
-                        onValueChange = { expectedSha256Input = it.trim() },
-                        label = { Text("Nhập mã SHA-256 chuẩn từ máy chủ để đối chiếu") },
-                        placeholder = { Text("Dán chuỗi 64 ký tự hex SHA-256...") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("expected_sha256_input")
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                filePickerLauncher.launch(arrayOf("*/*"))
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("pick_file_verify_sha256_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FolderOpen,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isComputingFileHash) "Đang tính..." else "Chọn tệp kiểm tra SHA-256")
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                val hashToCopy = verifiedFileSha256.ifBlank { signatureInfo.installedApkFileSha256 }
-                                clipboard?.setPrimaryClip(
-                                    ClipData.newPlainText("apk-file-sha256", hashToCopy)
+                                        isCheckingUpdate = false
+                                        onShowMessage(
+                                            if (res.hasNewerUpdate) {
+                                                "Đã tìm thấy phiên bản mới v${res.latestVersionName}!"
+                                            } else {
+                                                "Bạn đang dùng phiên bản mới nhất (v${BuildConfig.VERSION_NAME})."
+                                            }
+                                        )
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("check_server_update_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                onShowMessage("Đã sao chép mã SHA-256 của tệp!")
-                            },
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Kiểm tra", maxLines = 1)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val portalUrl = updateCheckResult?.downloadPortalUrl.orEmpty()
+                                    val targetUrl = when {
+                                        portalUrl.isNotBlank() -> portalUrl
+                                        customUpdateServerUrl.isNotBlank() -> customUpdateServerUrl
+                                        else -> "https://github.com/muitenvn/lich-am/releases"
+                                    }
+                                    SignatureSyncHelper.openExternalDownloadPortal(context, targetUrl)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("open_server_download_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Trang tải", maxLines = 1)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = "Sao chép SHA-256",
-                                modifier = Modifier.size(16.dp)
+                                imageVector = Icons.Rounded.Security,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Xác thực SHA-256 chống chỉnh sửa tệp",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                    }
-
-                    val activeHashToCompare = verifiedFileSha256.ifBlank { signatureInfo.installedApkFileSha256 }
-                    val cleanExpected = expectedSha256Input.replace(":", "").replace(" ", "").lowercase()
-                    val cleanActual = activeHashToCompare.replace(":", "").replace(" ", "").lowercase()
-
-                    if (verifiedFileSha256.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
+
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
-                                    text = "Tệp đã kiểm tra: $verifiedFileName",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = "SHA-256 gói cài đặt hiện tại:",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = signatureInfo.installedApkFileSha256,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = expectedSha256Input,
+                            onValueChange = { expectedSha256Input = it.trim() },
+                            label = { Text("Mã SHA-256 chuẩn để đối chiếu") },
+                            placeholder = { Text("Dán chuỗi 64 ký tự hex...") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("expected_sha256_input")
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { filePickerLauncher.launch(arrayOf("*/*")) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("pick_file_verify_sha256_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.FolderOpen,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (isComputingFileHash) "Đang tính..." else "Chọn tệp kiểm tra", maxLines = 1)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    val hashToCopy = verifiedFileSha256.ifBlank { signatureInfo.installedApkFileSha256 }
+                                    clipboard?.setPrimaryClip(
+                                        ClipData.newPlainText("apk-file-sha256", hashToCopy)
+                                    )
+                                    onShowMessage("Đã sao chép mã SHA-256 của tệp!")
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ContentCopy,
+                                    contentDescription = "Sao chép SHA-256",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        val activeHashToCompare = verifiedFileSha256.ifBlank { signatureInfo.installedApkFileSha256 }
+                        val cleanExpected = expectedSha256Input.replace(":", "").replace(" ", "").lowercase()
+                        val cleanActual = activeHashToCompare.replace(":", "").replace(" ", "").lowercase()
+
+                        if (verifiedFileSha256.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = "Tệp đã kiểm tra: $verifiedFileName",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "SHA-256: $verifiedFileSha256",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            }
+                        }
+
+                        if (cleanExpected.isNotBlank()) {
+                            val isMatch = cleanExpected == cleanActual
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isMatch) semantic.positiveContainer else semantic.dangerContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (isMatch) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = if (isMatch) semantic.positive else MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isMatch) {
+                                            "KHỚP 100% SHA-256: Tệp nguyên bản từ máy chủ và chưa bị chỉnh sửa."
+                                        } else {
+                                            "KHÔNG KHỚP SHA-256: Mã băm khác với chuỗi đối chiếu. Vui lòng kiểm tra lại nguồn tải."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isMatch) semantic.onPositiveContainer else semantic.onDangerContainer
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. APK Signing Certificate Synchronization Card
+            item {
+                EditorialCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    cornerRadius = 22
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = Icons.Rounded.VerifiedUser,
+                            title = "Đồng bộ chữ ký số APK",
+                            subtitle = if (signatureInfo.isSyncedWithFirebase) "Đã khớp 100% với Firebase" else "Đang dùng khóa ký khác",
+                            iconTint = if (signatureInfo.isSyncedWithFirebase) semantic.positive else semantic.warning,
+                            iconContainerColor = if (signatureInfo.isSyncedWithFirebase) semantic.positiveContainer else semantic.warningContainer
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(
+                                imageVector = if (signatureInfo.isSyncedWithFirebase) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = if (signatureInfo.isSyncedWithFirebase) semantic.positive else semantic.warning,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (signatureInfo.isSyncedWithFirebase) {
+                                    "Đã đồng bộ giữa Keystore ứng dụng, Firebase OAuth và GitHub Actions Release."
+                                } else {
+                                    "Bản APK này dùng khóa tạm (${signatureInfo.sha1Colon.take(14)}...). Bản mới đã khóa cố định Keystore chuẩn trong gradle/signing-sync.txt."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "Package: ${signatureInfo.packageName}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "SHA-1 đang chạy: ${signatureInfo.sha1Colon}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "SHA-256: $verifiedFileSha256",
+                                    text = "SHA-1 Firebase: ${SignatureSyncHelper.REGISTERED_FIREBASE_SHA1}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "SHA-256 Chứng chỉ: ${signatureInfo.sha256Colon}",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontFamily = FontFamily.Monospace
                                 )
                             }
                         }
-                    }
 
-                    if (cleanExpected.isNotBlank()) {
-                        val isMatch = cleanExpected == cleanActual
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isMatch) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = if (isMatch) Color(0xFF2E7D32) else Color(0xFFC62828),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (isMatch) {
-                                        "✓ KHỚP 100% SHA-256: Tệp nguyên bản từ máy chủ, an toàn và chưa từng bị chỉnh sửa!"
-                                    } else {
-                                        "⚠ KHÔNG KHỚP SHA-256: Mã băm khác với chuỗi đối chiếu. Vui lòng kiểm tra lại nguồn tải!"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isMatch) Color(0xFF1B5E20) else Color(0xFFB71C1C)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+                        Spacer(modifier = Modifier.height(12.dp))
 
-        // 3. APK Signing Certificate Synchronization Card (Đồng bộ chữ ký số SHA-1 / SHA-256)
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                )
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.VerifiedUser,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Đồng Bộ Chữ Ký Số APK (SHA-1 & SHA-256)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (signatureInfo.isSyncedWithFirebase) {
-                            "✓ Đã đồng bộ 100% giữa Keystore ứng dụng (gradle/signing-sync.txt), Firebase OAuth (google-services.json) và GitHub Actions Release."
-                        } else {
-                            "⚠ Bản APK này được ký bằng khóa tạm (${signatureInfo.sha1Colon.take(14)}...). Bản cập nhật mới đã khóa cố định Keystore chuẩn trong gradle/signing-sync.txt và hỗ trợ Đăng nhập Google trực tiếp qua AccountManager."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "Package: ${signatureInfo.packageName}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "SHA-1 đang chạy: ${signatureInfo.sha1Colon}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "SHA-1 chuẩn Firebase: ${SignatureSyncHelper.REGISTERED_FIREBASE_SHA1}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "SHA-256 Chứng chỉ: ${signatureInfo.sha256Colon}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
                         Button(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -1055,300 +1250,96 @@ jobs:
                                 onShowMessage("Đã sao chép chữ ký số SHA-1 & SHA-256 vào bộ nhớ tạm!")
                             },
                             modifier = Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .testTag("copy_signature_sha_btn"),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ContentCopy,
+                                imageVector = Icons.Rounded.ContentCopy,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sao chép SHA-1/256")
+                            Text("Sao chép SHA-1 & SHA-256")
                         }
                     }
                 }
             }
-        }
 
-        // 4. Dark Mode & Theme Personalization Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.DarkMode,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+            // 6. Automated APK Build & GitHub Release Card
+            item {
+                EditorialCard(cornerRadius = 22) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = Icons.Rounded.Code,
+                            title = "Xuất bản APK tự động (GitHub)",
+                            subtitle = "Khôi phục Keystore chuẩn & xuất SHA256SUMS.txt"
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Chế Độ Tối Tiết Kiệm Pin & Giao Diện",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            text = "Workflow tự động khôi phục khóa ký chuẩn từ gradle/signing-sync.txt, tăng phiên bản lên 1.2.<run_number> và đính kèm mã băm kiểm chứng.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
 
-                    val modes = listOf(
-                        "dark" to "Tối OLED (Tiết kiệm pin)",
-                        "light" to "Sáng Giấy Dó",
-                        "system" to "Theo hệ thống"
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        modes.forEach { (key, label) ->
-                            FilterChip(
-                                selected = localSettings.themeMode == key,
-                                onClick = { onUpdateThemeMode(key) },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("theme_mode_$key")
-                            )
-                        }
-                    }
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Bảng màu văn hóa Việt Nam:",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    val palettes = listOf(
-                        Triple("crimson_gold", "Son Đỏ & Vàng", Color(0xFFD32F2F)),
-                        Triple("jade_bamboo", "Ngọc Bích & Tre", Color(0xFF2E7D32)),
-                        Triple("indigo_moon", "Lam Nguyệt", Color(0xFF3949AB)),
-                        Triple("royal_lotus", "Sen Hồng", Color(0xFFC2185B))
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        palettes.forEach { (key, name, swatchColor) ->
-                            val isSelected = localSettings.accentPalette == key
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    clipboard?.setPrimaryClip(
+                                        ClipData.newPlainText("build-and-release-apk.yml", githubWorkflowSnippet)
+                                    )
+                                    onShowMessage("Đã sao chép cấu hình .github/workflows/build-and-release-apk.yml!")
+                                },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .then(
-                                        if (isSelected) Modifier.border(
-                                            2.dp,
-                                            MaterialTheme.colorScheme.primary,
-                                            RoundedCornerShape(14.dp)
-                                        ) else Modifier
-                                    )
-                                    .clickable { onUpdateAccentPalette(key) }
-                                    .testTag("palette_$key")
+                                    .heightIn(min = 48.dp)
+                                    .testTag("copy_github_workflow_btn"),
+                                shape = RoundedCornerShape(14.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .clip(CircleShape)
-                                            .background(swatchColor)
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = name,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        maxLines = 1
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.ContentCopy,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Sao chép YAML", maxLines = 1)
+                            }
+
+                            OutlinedButton(
+                                onClick = { showGithubWorkflowCode = !showGithubWorkflowCode },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("toggle_github_workflow_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text(if (showGithubWorkflowCode) "Ẩn YAML" else "Xem YAML", maxLines = 1)
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Tự động nhắc ngày Mùng 1 & Rằm hàng tháng")
-                        Switch(
-                            checked = localSettings.notifyMung1Ram,
-                            onCheckedChange = onUpdateNotifyMung1Ram
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Thông báo ngày Lễ Tết Âm - Dương lịch")
-                        Switch(
-                            checked = localSettings.notifyHolidays,
-                            onCheckedChange = onUpdateNotifyHolidays
-                        )
-                    }
-                }
-            }
-        }
-
-        // 5. Home Screen Widget Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Widgets,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Widget Lịch Âm Dương Ngoài Màn Hình Chính",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Giao diện Sơn Mài Đỏ & Vàng Hoàng Kim mới: Hiển thị song song 2 ô Dương lịch & Âm lịch, Can Chi, Giờ Hoàng Đạo và nút làm mới nhanh ngay trên màn hình chính.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = onPinWidget,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("pin_widget_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text("Ghim Widget ra Màn hình")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                LunarCalendarAppWidgetProvider.refreshAllWidgets(context)
-                                onShowMessage("Đã làm mới dữ liệu Widget Lịch Vạn Niên!")
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text("Làm mới Widget")
-                        }
-                    }
-                }
-            }
-        }
-
-        // 6. Automated APK Build & GitHub Release Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Code,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Tự Động Xuất APK (Đồng Bộ Chữ Ký) Lên GitHub Release",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Workflow `.github/workflows/build-and-release-apk.yml` tự động khôi phục Keystore chuẩn từ `gradle/signing-sync.txt` (không bao giờ sinh khóa ngẫu nhiên), tự động nâng phiên bản lên `1.2.<run_number>` và xuất kèm bảng mã băm `SHA256SUMS.txt` + `version-manifest.json`.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                clipboard?.setPrimaryClip(
-                                    ClipData.newPlainText("build-and-release-apk.yml", githubWorkflowSnippet)
+                        AnimatedVisibility(visible = showGithubWorkflowCode) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF0E111A),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 12.dp)
+                            ) {
+                                Text(
+                                    text = githubWorkflowSnippet,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = Color(0xFFE6EDF3),
+                                    modifier = Modifier.padding(14.dp)
                                 )
-                                onShowMessage("Đã sao chép cấu hình .github/workflows/build-and-release-apk.yml!")
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("copy_github_workflow_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sao chép YAML")
-                        }
-
-                        OutlinedButton(
-                            onClick = { showGithubWorkflowCode = !showGithubWorkflowCode },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("toggle_github_workflow_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(if (showGithubWorkflowCode) "Ẩn cấu hình" else "Xem file YAML")
-                        }
-                    }
-
-                    if (showGithubWorkflowCode) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFF0E111A),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = githubWorkflowSnippet,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                color = Color(0xFFE6EDF3),
-                                modifier = Modifier.padding(14.dp)
-                            )
+                            }
                         }
                     }
                 }
@@ -1356,4 +1347,3 @@ jobs:
         }
     }
 }
-

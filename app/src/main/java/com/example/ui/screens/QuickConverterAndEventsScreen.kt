@@ -1,34 +1,50 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,15 +66,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.model.CalendarEvent
 import com.example.domain.LunarCalendarEngine
 import com.example.notifications.SmartReminderHelper
 import com.example.ui.UiState
+import com.example.ui.components.EditorialCard
+import com.example.ui.components.ScreenTitleBlock
+import com.example.ui.components.SectionHeaderRow
+import com.example.ui.theme.ImperialGold
+import com.example.ui.theme.ImperialGoldSoft
+import com.example.ui.theme.LocalAppSemanticColors
+import com.example.ui.theme.PlayfairDisplayFontFamily
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +102,7 @@ fun QuickConverterScreen(
     onJumpToDateInCalendar: (Int, Int, Int) -> Unit,
     onCreateEventForDate: (Int, Int, Int, String) -> Unit
 ) {
+    val semantic = LocalAppSemanticColors.current
     var conversionMode by remember { mutableIntStateOf(0) } // 0 = Dương -> Âm, 1 = Âm -> Dương
     var dayText by remember { mutableStateOf(initialDay.toString()) }
     var monthText by remember { mutableStateOf(initialMonth.toString()) }
@@ -101,271 +135,421 @@ fun QuickConverterScreen(
         )
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("converter_screen_list"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Text(
-                text = "Đổi Ngày Âm ↔ Dương Nhanh Chóng",
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Text(
-                text = "Chuyển đổi chính xác hai chiều giữa Dương lịch và Âm lịch Việt Nam (Múi giờ UTC+7).",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        // Direction selector
-        item {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = conversionMode == 0,
-                    onClick = { conversionMode = 0 },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    modifier = Modifier.testTag("mode_solar_to_lunar")
-                ) {
-                    Text("Dương Lịch → Âm Lịch")
-                }
-                SegmentedButton(
-                    selected = conversionMode == 1,
-                    onClick = { conversionMode = 1 },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    modifier = Modifier.testTag("mode_lunar_to_solar")
-                ) {
-                    Text("Âm Lịch → Dương Lịch")
-                }
-            }
-        }
-
-        // Quick Cultural Presets
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp)
+                .testTag("converter_screen_list"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                ScreenTitleBlock(
+                    eyebrow = "Công cụ tra cứu",
+                    title = "Đổi Ngày Âm & Dương",
+                    subtitle = "Chuyển đổi hai chiều chuẩn múi giờ Việt Nam (UTC+7) với đầy đủ Can Chi và Tiết Khí."
                 )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Chọn nhanh các mốc Lễ Tết Âm Lịch:",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val presets = listOf(
-                        Triple("Mùng 1 Tết", 1, 1),
-                        Triple("Rằm Tháng Giêng", 15, 1),
-                        Triple("Giỗ Tổ Hùng Vương (10/3)", 10, 3),
-                        Triple("Lễ Phật Đản (15/4)", 15, 4),
-                        Triple("Lễ Vu Lan (15/7)", 15, 7),
-                        Triple("Tết Trung Thu (15/8)", 15, 8),
-                        Triple("Ông Công Ông Táo (23/12)", 23, 12)
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+            }
+
+            // Direction selector
+            item {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = conversionMode == 0,
+                        onClick = { conversionMode = 0 },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("mode_solar_to_lunar")
                     ) {
-                        presets.forEach { (label, lDay, lMonth) ->
-                            FilterChip(
-                                selected = conversionMode == 1 && inputDay == lDay && inputMonth == lMonth,
-                                onClick = {
-                                    conversionMode = 1
-                                    dayText = lDay.toString()
-                                    monthText = lMonth.toString()
-                                },
-                                label = { Text(label) }
-                            )
-                        }
+                        Text("Dương → Âm", maxLines = 1)
+                    }
+                    SegmentedButton(
+                        selected = conversionMode == 1,
+                        onClick = { conversionMode = 1 },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("mode_lunar_to_solar")
+                    ) {
+                        Text("Âm → Dương", maxLines = 1)
                     }
                 }
             }
-        }
 
-        // Input Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = if (conversionMode == 0) "Nhập Ngày Dương Lịch:" else "Nhập Ngày Âm Lịch:",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = dayText,
-                            onValueChange = { if (it.length <= 2) dayText = it.filter(Char::isDigit) },
-                            label = { Text("Ngày") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("converter_day_input")
+            // Input Card
+            item {
+                EditorialCard(cornerRadius = 22) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        SectionHeaderRow(
+                            icon = if (conversionMode == 0) Icons.Rounded.WbSunny else Icons.Rounded.Bedtime,
+                            title = if (conversionMode == 0) "Nhập ngày Dương lịch" else "Nhập ngày Âm lịch",
+                            subtitle = "Khoảng năm hỗ trợ từ 1900 đến 2100",
+                            iconTint = if (conversionMode == 0) semantic.goldAccent else MaterialTheme.colorScheme.primary,
+                            iconContainerColor = if (conversionMode == 0) semantic.goldContainer else MaterialTheme.colorScheme.primaryContainer
                         )
-                        OutlinedTextField(
-                            value = monthText,
-                            onValueChange = { if (it.length <= 2) monthText = it.filter(Char::isDigit) },
-                            label = { Text("Tháng") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("converter_month_input")
-                        )
-                        OutlinedTextField(
-                            value = yearText,
-                            onValueChange = { if (it.length <= 4) yearText = it.filter(Char::isDigit) },
-                            label = { Text("Năm") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1.3f)
-                                .testTag("converter_year_input")
-                        )
-                    }
-
-                    if (conversionMode == 1) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = "Tháng Nhuận Âm Lịch",
-                                style = MaterialTheme.typography.bodyMedium
+                            OutlinedTextField(
+                                value = dayText,
+                                onValueChange = { if (it.length <= 2) dayText = it.filter(Char::isDigit) },
+                                label = { Text("Ngày") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("converter_day_input")
                             )
-                            Switch(
-                                checked = isLeapMonth,
-                                onCheckedChange = { isLeapMonth = it }
+                            OutlinedTextField(
+                                value = monthText,
+                                onValueChange = { if (it.length <= 2) monthText = it.filter(Char::isDigit) },
+                                label = { Text("Tháng") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("converter_month_input")
                             )
+                            OutlinedTextField(
+                                value = yearText,
+                                onValueChange = { if (it.length <= 4) yearText = it.filter(Char::isDigit) },
+                                label = { Text("Năm") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1.25f)
+                                    .testTag("converter_year_input")
+                            )
+                        }
+
+                        if (conversionMode == 1) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Tháng nhuận Âm lịch",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Switch(
+                                        checked = isLeapMonth,
+                                        onCheckedChange = { isLeapMonth = it }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
 
-        // Conversion Result Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.SwapVert,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "KẾT QUẢ CHUYỂN ĐỔI",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "☀️ Dương Lịch: ${resultDetail.dayOfWeekName}, ${resultDetail.solarDay}/${resultDetail.solarMonth}/${resultDetail.solarYear}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    val leapStr = if (resultDetail.lunarDate.isLeapMonth) " (Tháng Nhuận)" else ""
-                    Text(
-                        text = "🌙 Âm Lịch: Ngày ${resultDetail.lunarDate.day} Tháng ${resultDetail.lunarDate.month} Năm ${resultDetail.canChiYear} (${resultDetail.lunarDate.year})$leapStr",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "• Can Chi: Ngày ${resultDetail.canChiDay}, Tháng ${resultDetail.canChiMonth}, Năm ${resultDetail.canChiYear}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "• Tiết Khí: ${resultDetail.tietKhi} • ${resultDetail.dayQualityLabel}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (resultDetail.holidays.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "🎉 Ngày lễ: ${resultDetail.holidays.joinToString { it.title }}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                onJumpToDateInCalendar(
-                                    resultDetail.solarDay,
-                                    resultDetail.solarMonth,
-                                    resultDetail.solarYear
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("jump_converted_date_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
+            // Dual Conversion Result Card
+            item {
+                EditorialCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                    cornerRadius = 24
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.CalendarMonth,
+                                imageVector = Icons.Rounded.SwapVert,
                                 contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Xem trên Lịch")
+                            Text(
+                                text = "KẾT QUẢ CHUYỂN ĐỔI",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
-                        OutlinedButton(
-                            onClick = {
-                                val defaultTitle = resultDetail.holidays.firstOrNull()?.title
-                                    ?: "Sự kiện ${resultDetail.lunarDate.day}/${resultDetail.lunarDate.month} Âm lịch"
-                                onCreateEventForDate(
-                                    resultDetail.solarDay,
-                                    resultDetail.solarMonth,
-                                    resultDetail.solarYear,
-                                    defaultTitle
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("create_event_from_converter_btn"),
-                            shape = RoundedCornerShape(14.dp)
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Side-by-side Solar & Lunar result panels
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Tạo sự kiện")
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.WbSunny,
+                                            contentDescription = null,
+                                            tint = semantic.goldAccent,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "DƯƠNG LỊCH",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "${resultDetail.solarDay.toString().padStart(2, '0')}/${resultDetail.solarMonth.toString().padStart(2, '0')}",
+                                        style = MaterialTheme.typography.headlineLarge.copy(
+                                            fontFamily = PlayfairDisplayFontFamily
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "${resultDetail.dayOfWeekName}, ${resultDetail.solarYear}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.45f))
+                            ) {
+                                Box(
+                                    modifier = Modifier.background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF4A1019), Color(0xFF1A1228))
+                                        )
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        val leapStr = if (resultDetail.lunarDate.isLeapMonth) " (Nhuận)" else ""
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Bedtime,
+                                                contentDescription = null,
+                                                tint = ImperialGold,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = "ÂM LỊCH$leapStr",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = ImperialGold
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "${resultDetail.lunarDate.day.toString().padStart(2, '0')}/${resultDetail.lunarDate.month.toString().padStart(2, '0')}",
+                                            style = MaterialTheme.typography.headlineLarge.copy(
+                                                fontFamily = PlayfairDisplayFontFamily
+                                            ),
+                                            color = Color.White
+                                        )
+                                        Text(
+                                            text = "Năm ${resultDetail.canChiYear}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ImperialGoldSoft,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface) {
+                                Text(
+                                    text = "Ngày ${resultDetail.canChiDay}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface) {
+                                Text(
+                                    text = "Tháng ${resultDetail.canChiMonth}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface) {
+                                Text(
+                                    text = "Tiết ${resultDetail.tietKhi}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(8.dp), color = semantic.goldContainer) {
+                                Text(
+                                    text = resultDetail.dayQualityLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = semantic.onGoldContainer,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        if (resultDetail.holidays.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Celebration,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = resultDetail.holidays.joinToString(" • ") { it.title },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    onJumpToDateInCalendar(
+                                        resultDetail.solarDay,
+                                        resultDetail.solarMonth,
+                                        resultDetail.solarYear
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("jump_converted_date_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Xem trên Lịch")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val defaultTitle = resultDetail.holidays.firstOrNull()?.title
+                                        ?: "Sự kiện ${resultDetail.lunarDate.day}/${resultDetail.lunarDate.month} Âm lịch"
+                                    onCreateEventForDate(
+                                        resultDetail.solarDay,
+                                        resultDetail.solarMonth,
+                                        resultDetail.solarYear,
+                                        defaultTitle
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("create_event_from_converter_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Tạo sự kiện")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Quick Cultural Presets
+            item {
+                EditorialCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    cornerRadius = 22
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Chọn nhanh các mốc Lễ Tết Âm Lịch",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        val presets = listOf(
+                            Triple("Mùng 1 Tết", 1, 1),
+                            Triple("Rằm Tháng Giêng", 15, 1),
+                            Triple("Giỗ Tổ Hùng Vương (10/3)", 10, 3),
+                            Triple("Lễ Phật Đản (15/4)", 15, 4),
+                            Triple("Lễ Vu Lan (15/7)", 15, 7),
+                            Triple("Tết Trung Thu (15/8)", 15, 8),
+                            Triple("Ông Công Ông Táo (23/12)", 23, 12)
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            presets.forEach { (label, lDay, lMonth) ->
+                                FilterChip(
+                                    selected = conversionMode == 1 && inputDay == lDay && inputMonth == lMonth,
+                                    onClick = {
+                                        conversionMode = 1
+                                        dayText = lDay.toString()
+                                        monthText = lMonth.toString()
+                                    },
+                                    label = { Text(label) },
+                                    shape = RoundedCornerShape(50)
+                                )
+                            }
                         }
                     }
                 }
@@ -398,209 +582,232 @@ fun EventsAndRemindersScreen(
         else events.filter { it.category == selectedCategoryFilter }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("events_screen_list"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Sự Kiện & Nhắc Nhở Thông Minh",
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                    Text(
-                        text = "Xem và lưu sự kiện ngay trên máy (không bắt buộc đăng nhập) hoặc bật sao lưu đám mây.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Button(
-                    onClick = { showCreateDialog = true },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.testTag("open_add_event_dialog_btn")
-                ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Thêm")
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp)
+                .testTag("events_screen_list"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                ScreenTitleBlock(
+                    eyebrow = "Nhắc nhở cá nhân",
+                    title = "Sự Kiện & Giỗ Chạp",
+                    subtitle = "Quản lý ngày Giỗ, sinh nhật Âm lịch và lịch hẹn ngay trên thiết bị hoặc đồng bộ đám mây.",
+                    trailing = {
+                        Button(
+                            onClick = { showCreateDialog = true },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("open_add_event_dialog_btn")
+                        ) {
+                            Icon(imageVector = Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Thêm")
+                        }
+                    }
+                )
+            }
+
+            if (!isSignedIn) {
+                item {
+                    EditorialCard(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        cornerRadius = 18
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CloudUpload,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Đang lưu cục bộ trên thiết bị",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = "Đăng nhập Google để sao lưu và khôi phục sự kiện mọi lúc.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            OutlinedButton(
+                                onClick = onRequestSignIn,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("events_sign_in_prompt_btn")
+                            ) {
+                                Text("Đăng nhập")
+                            }
+                        }
+                    }
                 }
             }
-        }
 
-        if (!isSignedIn) {
+            // Smart Reminder Banner
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
+                val semantic = LocalAppSemanticColors.current
+                EditorialCard(
+                    containerColor = semantic.goldContainer,
+                    borderColor = semantic.goldAccent.copy(alpha = 0.28f),
+                    cornerRadius = 18
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            tint = semantic.goldAccent,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Đang dùng Chế độ Không Đăng Nhập (Lưu trên thiết bị)",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                text = "Trợ lý nhắc Mùng 1, Rằm & Giỗ Tết",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = semantic.onGoldContainer
                             )
                             Text(
-                                text = "Bạn vẫn tạo và xem sự kiện bình thường. Đăng nhập Google nếu muốn sao lưu đám mây.",
-                                style = MaterialTheme.typography.bodyMedium
+                                text = "Nhắc sớm ngày Hoàng Đạo, Tiết Khí và lịch hẹn cá nhân.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = semantic.onGoldContainer.copy(alpha = 0.88f)
                             )
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        OutlinedButton(
-                            onClick = onRequestSignIn,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.testTag("events_sign_in_prompt_btn")
+                        TextButton(
+                            onClick = {
+                                onRequestNotificationPermission()
+                                SmartReminderHelper.triggerSmartDailyBriefing(context)
+                            },
+                            modifier = Modifier.testTag("test_smart_notification_btn")
                         ) {
-                            Text("Đăng nhập")
+                            Text("Báo thử", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
-        }
 
-        // Smart Reminder Banner
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.NotificationsActive,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(28.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Trợ lý Nhắc Lịch Mùng 1, Rằm & Giỗ Tết",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Nhận thông báo sớm ngày Hoàng Đạo, Tiết Khí và sự kiện cá nhân.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            onRequestNotificationPermission()
-                            SmartReminderHelper.triggerSmartDailyBriefing(context)
-                        },
-                        modifier = Modifier.testTag("test_smart_notification_btn")
-                    ) {
-                        Text("Báo thử")
-                    }
-                }
-            }
-        }
-
-        // Category Filter Row
-        item {
-            val filters = listOf(
-                "all" to "Tất cả",
-                "holiday" to "Ngày Lễ",
-                "ancestral" to "Giỗ Chạp",
-                "anniversary" to "Kỷ Niệm",
-                "work" to "Công Việc",
-                "personal" to "Cá Nhân"
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                filters.forEach { (key, label) ->
-                    FilterChip(
-                        selected = selectedCategoryFilter == key,
-                        onClick = { selectedCategoryFilter = key },
-                        label = { Text(label) }
-                    )
-                }
-            }
-        }
-
-        if (filteredEvents.isEmpty()) {
+            // Category Filter FlowRow
             item {
-                Card(
+                val filters = listOf(
+                    "all" to "Tất cả",
+                    "holiday" to "Ngày Lễ",
+                    "ancestral" to "Giỗ Chạp",
+                    "anniversary" to "Kỷ Niệm",
+                    "work" to "Công Việc",
+                    "personal" to "Cá Nhân"
+                )
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Chưa có sự kiện cá nhân nào",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Hãy bấm \"Thêm\" để lưu ngày Giỗ, Sinh nhật Âm lịch, Kỷ niệm hoặc Lịch họp và tự động đồng bộ lên đám mây.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    filters.forEach { (key, label) ->
+                        FilterChip(
+                            selected = selectedCategoryFilter == key,
+                            onClick = { selectedCategoryFilter = key },
+                            label = { Text(label) },
+                            shape = RoundedCornerShape(50)
                         )
                     }
                 }
             }
-        } else {
-            items(filteredEvents, key = { it.id.ifEmpty { it.title } }) { event ->
-                EventItemCard(
-                    event = event,
-                    onSyncGoogle = {
-                        SmartReminderHelper.openGoogleCalendarInsertIntent(context, event)
-                        onSyncToGoogle(event)
-                    },
-                    onShare = {
-                        SmartReminderHelper.shareScheduleViaPlatform(
-                            context = context,
-                            title = event.title,
-                            solarDateDisplay = "${event.solarDay}/${event.solarMonth}/${event.solarYear}",
-                            lunarDateDisplay = "${event.lunarDay}/${event.lunarMonth}/${event.lunarYear} Âm lịch",
-                            notes = event.notes
-                        )
-                    },
-                    onDelete = {
-                        if (event.id.isNotBlank()) onDeleteEvent(event.id)
+
+            if (filteredEvents.isEmpty()) {
+                item {
+                    val previewPainter = if (LocalInspectionMode.current) {
+                        painterResource(R.drawable.img_empty_events_1798124250290)
+                    } else {
+                        null
                     }
-                )
+                    EditorialCard(cornerRadius = 24) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 26.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            AsyncImage(
+                                model = R.drawable.img_empty_events_1798124250290,
+                                contentDescription = "Minh họa cuộn lịch và hoa sen Việt Nam",
+                                placeholder = previewPainter,
+                                error = previewPainter,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .widthIn(max = 220.dp)
+                                    .fillMaxWidth(0.7f)
+                                    .aspectRatio(4f / 3f)
+                                    .clip(RoundedCornerShape(18.dp))
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Chưa có sự kiện nào trong mục này",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Thêm ngày Giỗ, sinh nhật Âm lịch hoặc cuộc hẹn quan trọng để ứng dụng tự động tính ngày lặp lại và nhắc nhở đúng lúc.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Button(
+                                onClick = { showCreateDialog = true },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Tạo sự kiện đầu tiên")
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(filteredEvents, key = { it.id.ifEmpty { it.title } }) { event ->
+                    EventItemCard(
+                        event = event,
+                        onSyncGoogle = {
+                            SmartReminderHelper.openGoogleCalendarInsertIntent(context, event)
+                            onSyncToGoogle(event)
+                        },
+                        onShare = {
+                            SmartReminderHelper.shareScheduleViaPlatform(
+                                context = context,
+                                title = event.title,
+                                solarDateDisplay = "${event.solarDay}/${event.solarMonth}/${event.solarYear}",
+                                lunarDateDisplay = "${event.lunarDay}/${event.lunarMonth}/${event.lunarYear} Âm lịch",
+                                notes = event.notes
+                            )
+                        },
+                        onDelete = {
+                            if (event.id.isNotBlank()) onDeleteEvent(event.id)
+                        }
+                    )
+                }
             }
         }
     }
@@ -619,6 +826,24 @@ fun EventsAndRemindersScreen(
     }
 }
 
+private data class CategoryStyle(
+    val label: String,
+    val icon: ImageVector,
+    val accent: Color
+)
+
+@Composable
+private fun categoryStyleFor(category: String): CategoryStyle {
+    val semantic = LocalAppSemanticColors.current
+    return when (category) {
+        "holiday" -> CategoryStyle("Ngày Lễ", Icons.Rounded.Celebration, semantic.goldAccent)
+        "ancestral" -> CategoryStyle("Giỗ Chạp", Icons.Rounded.AutoAwesome, MaterialTheme.colorScheme.primary)
+        "anniversary" -> CategoryStyle("Kỷ Niệm", Icons.Rounded.Favorite, MaterialTheme.colorScheme.tertiary)
+        "work" -> CategoryStyle("Công Việc", Icons.Rounded.Work, MaterialTheme.colorScheme.secondary)
+        else -> CategoryStyle("Cá Nhân", Icons.Rounded.Person, semantic.positive)
+    }
+}
+
 @Composable
 private fun EventItemCard(
     event: CalendarEvent,
@@ -626,109 +851,158 @@ private fun EventItemCard(
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+    val style = categoryStyleFor(event.category)
+
+    EditorialCard(cornerRadius = 20) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+        ) {
+            // Left color category accent bar
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .fillMaxHeight()
+                    .background(style.accent)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(16.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    val categoryLabel = when (event.category) {
-                        "holiday" -> "Ngày Lễ"
-                        "ancestral" -> "Giỗ Chạp"
-                        "anniversary" -> "Kỷ Niệm"
-                        "work" -> "Công Việc"
-                        else -> "Cá Nhân"
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = categoryLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = style.accent.copy(alpha = 0.14f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = style.icon,
+                                        contentDescription = null,
+                                        tint = style.accent,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = style.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = style.accent
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Text(
+                                    text = if (event.isLunarRecurring) "Lặp Âm lịch" else "Dương lịch",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = if (event.isLunarRecurring) "Lặp lại hàng năm theo Âm Lịch" else "Theo Dương Lịch",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = event.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "🌙 Âm lịch: ${event.lunarDay}/${event.lunarMonth}/${event.lunarYear}  •  ☀️ Dương: ${event.solarDay}/${event.solarMonth}/${event.solarYear}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    if (event.notes.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = event.notes,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = event.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bedtime,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Âm ${event.lunarDay}/${event.lunarMonth}/${event.lunarYear}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "  •  ",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.WbSunny,
+                                contentDescription = null,
+                                tint = LocalAppSemanticColors.current.goldAccent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Dương ${event.solarDay}/${event.solarMonth}/${event.solarYear}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (event.notes.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = event.notes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Xóa sự kiện",
+                            tint = MaterialTheme.colorScheme.error
                         )
                     }
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = "Xóa sự kiện",
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onSyncGoogle,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.EventAvailable,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (event.syncedToGoogle) "Đã đồng bộ Google" else "Đồng bộ Google Lịch")
-                }
+                    OutlinedButton(
+                        onClick = onSyncGoogle,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EventAvailable,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (event.syncedToGoogle) "Đã đồng bộ" else "Google Lịch")
+                    }
 
-                OutlinedButton(
-                    onClick = onShare,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Chia sẻ",
-                        modifier = Modifier.size(16.dp)
-                    )
+                    OutlinedButton(
+                        onClick = onShare,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Chia sẻ sự kiện",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -769,14 +1043,26 @@ fun CreateEventDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Thêm Sự Kiện & Nhắc Nhở Mới") },
+        title = {
+            Text(
+                text = "Thêm Sự Kiện Mới",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = PlayfairDisplayFontFamily
+                ),
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Tên sự kiện (VD: Giỗ Ông Nội, Họp đầu năm)") },
+                    label = { Text("Tên sự kiện (VD: Giỗ Ông Nội)") },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("dialog_event_title_input")
@@ -785,10 +1071,11 @@ fun CreateEventDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Ghi chú chi tiết") },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = "Phân loại sự kiện:",
+                    text = "Phân loại sự kiện",
                     style = MaterialTheme.typography.labelLarge
                 )
                 FlowRow(
@@ -800,7 +1087,8 @@ fun CreateEventDialog(
                         FilterChip(
                             selected = category == key,
                             onClick = { category = key },
-                            label = { Text(label) }
+                            label = { Text(label) },
+                            shape = RoundedCornerShape(50)
                         )
                     }
                 }
@@ -809,6 +1097,8 @@ fun CreateEventDialog(
                         value = dayStr,
                         onValueChange = { dayStr = it.filter(Char::isDigit).take(2) },
                         label = { Text("Ngày DL") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
@@ -816,6 +1106,8 @@ fun CreateEventDialog(
                         value = monthStr,
                         onValueChange = { monthStr = it.filter(Char::isDigit).take(2) },
                         label = { Text("Tháng DL") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
@@ -823,15 +1115,35 @@ fun CreateEventDialog(
                         value = yearStr,
                         onValueChange = { yearStr = it.filter(Char::isDigit).take(4) },
                         label = { Text("Năm DL") },
-                        modifier = Modifier.weight(1.2f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1.25f),
                         singleLine = true
                     )
                 }
-                Text(
-                    text = "→ Tương ứng Âm lịch: Ngày ${previewLunar.day}/${previewLunar.month}/${previewLunar.year} (${LunarCalendarEngine.getCanChiYear(previewLunar.year)})",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bedtime,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Âm lịch: ${previewLunar.day}/${previewLunar.month}/${previewLunar.year} (${LunarCalendarEngine.getCanChiYear(previewLunar.year)})",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -839,8 +1151,10 @@ fun CreateEventDialog(
                 ) {
                     Text(
                         text = "Nhắc định kỳ hàng năm theo Âm lịch",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Switch(
                         checked = isLunarRecurring,
                         onCheckedChange = { isLunarRecurring = it }
@@ -856,6 +1170,7 @@ fun CreateEventDialog(
                     }
                 },
                 enabled = title.isNotBlank(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.testTag("dialog_save_event_btn")
             ) {
                 Text("Lưu sự kiện")
